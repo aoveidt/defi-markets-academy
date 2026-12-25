@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DeFi Markets Academy — Funding-Rate Arbitrage</title>
+  <meta name="description" content="Interactive active-recall drills and browser Python carry lab for Funding-Rate Arbitrage in DeFi perpetual markets.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <header class="top-bar">
+      <div class="brand-block">
+        <p id="track-label" class="track-label">defi-markets · defi-markets-101</p>
+        <h1 id="lesson-title" class="lesson-title">Funding-Rate Arbitrage</h1>
+      </div>
+      <button type="button" id="reset-progress-btn" class="ghost-btn">Reset</button>
+      <div
+        class="progress-track"
+        role="progressbar"
+        id="tier-progress-bar"
+        aria-label="Tier drill progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div class="progress-fill" id="tier-progress-fill"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="card-counter">Card 1 of 2</span>
+        <span id="accuracy-pill" class="accuracy-pill">First-try: —</span>
+      </div>
+    </header>
+
+    <nav class="tier-tabs" id="tier-tabs" aria-label="Difficulty tiers">
+      <button type="button" class="tier-tab is-active" id="tab-beginner" data-tier="beginner">
+        <span class="tier-tab-label">Beginner</span>
+        <span class="tier-tab-status" id="tab-status-beginner">Active</span>
+      </button>
+      <button type="button" class="tier-tab is-locked" id="tab-intermediate" data-tier="intermediate" aria-disabled="true">
+        <span class="tier-tab-label">Intermediate</span>
+        <span class="tier-tab-status" id="tab-status-intermediate">Locked</span>
+      </button>
+      <button type="button" class="tier-tab is-locked" id="tab-advanced" data-tier="advanced" aria-disabled="true">
+        <span class="tier-tab-label">Advanced</span>
+        <span class="tier-tab-status" id="tab-status-advanced">Locked</span>
+      </button>
+    </nav>
+
+    <p id="lock-toast" class="lock-toast" hidden role="status" aria-live="polite"></p>
+
+    <main class="player-main" id="player-main">
+      <section id="status-banner" class="card status-banner" aria-live="polite">Loading lesson bundle…</section>
+
+      <section id="mental-model-card" class="card mental-card" hidden>
+        <p class="section-kicker">Mental Model</p>
+        <p id="mental-model-text" class="mental-model-text"></p>
+        <div id="diagram-box" class="diagram-box" hidden>
+          <span class="diagram-tag">Diagram Mental Map</span>
+          <p id="diagram-spec-text" class="diagram-spec-text"></p>
+        </div>
+      </section>
+
+      <section id="drill-card" class="card drill-card" hidden>
+        <div class="drill-card-top">
+          <span id="drill-kind-badge" class="kind-badge">Multiple Choice</span>
+          <span id="drill-mode-badge" class="mode-badge" hidden>Targeted Retake</span>
+        </div>
+        <div id="drill-keywords" class="keyword-row"></div>
+        <h2 id="drill-prompt" class="drill-prompt"></h2>
+        <div id="drill-input-area" class="drill-input-area"></div>
+        <div class="hint-area">
+          <button type="button" id="hint-btn" class="hint-btn" aria-expanded="false" aria-controls="hint-box">Show Hint</button>
+          <div id="hint-box" class="hint-box" hidden>
+            <p id="hint-text" class="hint-text"></p>
+          </div>
+        </div>
+        <div id="feedback-box" class="feedback-box" hidden role="status" aria-live="polite">
+          <strong id="feedback-title" class="feedback-title"></strong>
+          <p id="feedback-detail" class="feedback-detail"></p>
+        </div>
+        <div class="card-actions">
+          <button type="button" id="submit-drill-btn" class="primary-btn">Check Answer</button>
+          <button type="button" id="next-drill-btn" class="primary-btn" hidden>Continue</button>
+        </div>
+      </section>
+
+      <section id="tier-summary-card" class="card summary-card" hidden>
+        <h2 id="summary-title" class="summary-title"></h2>
+        <p id="summary-subtitle" class="summary-subtitle"></p>
+        <div class="score-row">
+          <div class="score-box">
+            <span class="score-label">First-Try Accuracy</span>
+            <strong id="summary-first-try" class="score-value">—</strong>
+            <span id="summary-threshold-label" class="score-note">Unlock target: 80%</span>
+          </div>
+          <div class="score-box">
+            <span class="score-label">Retake Practice</span>
+            <strong id="summary-retake-stat" class="score-value">—</strong>
+            <span id="summary-retake-note" class="score-note">Tracked separately</span>
+          </div>
+        </div>
+        <div class="summary-actions">
+          <button type="button" id="retake-missed-btn" class="warning-btn" hidden>Retake Missed Drills</button>
+          <button type="button" id="unlock-next-btn" class="primary-btn" hidden>Continue to Next Tier →</button>
+          <button type="button" id="restart-tier-btn" class="secondary-btn">Start Fresh Full Attempt</button>
+        </div>
+      </section>
+
+      <section id="python-lab-card" class="card lab-card" hidden>
+        <div class="lab-header">
+          <h2 class="lab-title">Python Carry Lab</h2>
+          <span id="pyodide-status" class="runtime-pill">Pyodide · Loads on tap</span>
+        </div>
+        <p class="lab-intro">Edit the Python snippet below and tap <strong>Run Python</strong> to verify net funding carry right in your browser.</p>
+        <label for="python-code-input" class="sr-only">Editable Python Lab Code</label>
+        <textarea id="python-code-input" class="code-editor" rows="6" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+        <div class="lab-actions">
+          <button type="button" id="run-python-btn" class="primary-btn">Run Python</button>
+          <button type="button" id="reset-python-btn" class="secondary-btn">Reset Code</button>
+        </div>
+        <div id="python-output-box" class="python-output-box" hidden>
+          <div class="output-header">
+            <span>Output (stdout)</span>
+            <span id="expected-output-label">Expected: -1.0</span>
+          </div>
+          <pre id="python-stdout" class="python-stdout"></pre>
+        </div>
+        <div id="python-feedback-box" class="feedback-box" hidden role="status" aria-live="polite">
+          <strong id="python-feedback-title" class="feedback-title"></strong>
+          <p id="python-feedback-detail" class="feedback-detail"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
