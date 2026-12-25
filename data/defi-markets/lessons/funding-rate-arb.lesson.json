@@ -1,0 +1,81 @@
+{
+  "format": "academy-lesson@1",
+  "track_id": "defi-markets",
+  "course_id": "defi-markets-101",
+  "concept_id": "funding-rate-arb",
+  "pass_threshold": 0.8,
+  "review": {
+    "writer_model": "gemini-writer",
+    "reviewer_model": "gemini-reviewer",
+    "status": "pass",
+    "notes": "Verified prerequisite-free entry, clear distinction between funding carry and basis risk, and valid 80% threshold."
+  },
+  "tiers": {
+    "beginner": {
+      "mental_model": "Funding is a rent check between longs and shorts; collecting it only stays safe if the two legs don't drift apart while you wait.",
+      "diagram_spec": "Two opposing arrows (Long Spot / Short Perp) above a periodic funding transfer bar with a basis-spread warning badge.",
+      "python_lab": {
+        "starter_code": "notional = 10_000.0\nfunding_rate = 0.0003  # per interval\nfees = 4.0\nnet_carry = notional * funding_rate - fees\nprint(round(net_carry, 2))",
+        "expected_output": "-1.0"
+      },
+      "drills": [
+        {
+          "id": "fra-beg-1",
+          "kind": "mcq",
+          "prompt": "When perpetual funding is strongly positive, which side typically pays the other?",
+          "options": [
+            "Longs pay shorts",
+            "Shorts pay longs",
+            "Liquidity providers pay both sides"
+          ],
+          "answer": "Longs pay shorts",
+          "keywords": ["Funding rate"],
+          "hint": "Think about which side is crowding the trade when perps trade above spot."
+        },
+        {
+          "id": "fra-beg-2",
+          "kind": "true_false",
+          "prompt": "A delta-neutral funding trade has zero liquidation risk on every venue.",
+          "answer": false,
+          "keywords": ["Delta-neutral", "Basis risk"],
+          "hint": "Check whether margin rules and mark-price spikes treat both legs identically."
+        }
+      ]
+    },
+    "intermediate": {
+      "mental_model": "Gross funding APY is a headline number; net edge only survives after subtracting execution fees, borrow costs, and adverse basis moves.",
+      "drills": [
+        {
+          "id": "fra-int-1",
+          "kind": "ordering",
+          "prompt": "Order the checks before entering a funding-rate arb leg (1 = first).",
+          "options": [
+            "Compute net carry after fees and borrow cost",
+            "Verify collateral buffer for basis spikes",
+            "Compare funding persistence across venues"
+          ],
+          "answer": [
+            "Compare funding persistence across venues",
+            "Compute net carry after fees and borrow cost",
+            "Verify collateral buffer for basis spikes"
+          ],
+          "keywords": ["Funding rate", "Basis risk"],
+          "hint": "Start with whether the spread exists, then net costs, then tail risk."
+        }
+      ]
+    },
+    "advanced": {
+      "mental_model": "Cross-venue carry trades behave like short-volatility spreads where funding spikes can reverse during deleveraging cascades.",
+      "drills": [
+        {
+          "id": "fra-adv-1",
+          "kind": "slider_estimate",
+          "prompt": "Estimate the minimum 8-hour funding rate (in bps) needed just to clear 2 bps round-trip fees in one interval.",
+          "answer": 2,
+          "keywords": ["Funding rate"],
+          "hint": "One basis point is 0.01% (0.0001)."
+        }
+      ]
+    }
+  }
+}

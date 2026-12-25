@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.academy/schemas/lesson-bundle.v1.schema.json",
+  "title": "Compiled Lesson Bundle v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "track_id",
+    "course_id",
+    "concept_id",
+    "pass_threshold",
+    "review",
+    "tiers"
+  ],
+  "properties": {
+    "format": { "const": "academy-lesson@1" },
+    "track_id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "course_id": { "type": "string", "minLength": 1 },
+    "concept_id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "pass_threshold": {
+      "type": "number",
+      "minimum": 0.8,
+      "maximum": 1.0,
+      "description": "Minimum first-try accuracy required to unlock the next tier"
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["writer_model", "reviewer_model", "status", "notes"],
+      "properties": {
+        "writer_model": { "type": "string", "minLength": 1 },
+        "reviewer_model": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["pass", "revise"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "tiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["beginner", "intermediate", "advanced"],
+      "properties": {
+        "beginner": { "$ref": "#/$defs/tier" },
+        "intermediate": { "$ref": "#/$defs/tier" },
+        "advanced": { "$ref": "#/$defs/tier" }
+      }
+    }
+  },
+  "$defs": {
+    "tier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mental_model", "drills"],
+      "properties": {
+        "mental_model": { "type": "string", "minLength": 1 },
+        "diagram_spec": { "type": "string" },
+        "python_lab": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["starter_code", "expected_output"],
+          "properties": {
+            "starter_code": { "type": "string", "minLength": 1 },
+            "expected_output": { "type": "string" }
+          }
+        },
+        "drills": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind", "prompt", "answer", "keywords", "hint"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "kind": {
+                "enum": [
+                  "mcq",
+                  "true_false",
+                  "fill_blank",
+                  "matching",
+                  "ordering",
+                  "slider_estimate"
+                ]
+              },
+              "prompt": { "type": "string", "minLength": 1 },
+              "options": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "answer": {},
+              "keywords": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "hint": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
