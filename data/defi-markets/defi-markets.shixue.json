@@ -1,0 +1,96 @@
+{
+  "format": "shixue-course@1",
+  "track_id": "defi-markets",
+  "id": "defi-markets-101",
+  "title": "DeFi Markets Mastery: Pilot Outline",
+  "subtitle": "Intuition-first mechanics for perpetual funding, liquidity pools, and yield tokenization.",
+  "topic": "DeFi Markets Mastery",
+  "audience": "Beginner-to-intermediate self-learner (guided scaffolding)",
+  "createdAt": "2026-12-25T19:21:27.447Z",
+  "outlineBy": "agent",
+  "plugins": [],
+  "build": {
+    "phase": "draft",
+    "message": "Pilot outline seeded for validator and dual-model review checks."
+  },
+  "modules": [
+    {
+      "id": "module-1-perps-funding",
+      "name": "Perps & Funding Mechanics",
+      "objective": "Understand how perpetuals stay anchored to spot and when funding-rate spreads create edge.",
+      "concepts": [
+        {
+          "id": "funding-rate-arb",
+          "name": "Funding-rate arbitrage",
+          "type": "concept",
+          "summary": "Pair a spot or hedged leg against an opposing perpetual leg to harvest funding while managing basis and liquidation risk.",
+          "prereqs": [],
+          "keywords": [
+            {
+              "term": "Funding rate",
+              "def": "Periodic payment between longs and shorts that pulls perpetual prices back toward the index."
+            },
+            {
+              "term": "Basis risk",
+              "def": "Risk that the spread between spot and perpetual prices widens against your hedge."
+            },
+            {
+              "term": "Delta-neutral",
+              "def": "Positioning opposing legs so small directional price moves cancel out to first order."
+            }
+          ]
+        },
+        {
+          "id": "liquidation-buffers",
+          "name": "Margin & liquidation buffers",
+          "type": "procedure",
+          "summary": "Size leverage and collateral buffers so temporary volatility spikes do not force-close a hedged leg.",
+          "prereqs": ["funding-rate-arb"],
+          "keywords": [
+            {
+              "term": "Maintenance margin",
+              "def": "Minimum collateral ratio required to keep a perpetual position open."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-2-amm-yield",
+      "name": "AMM Liquidity & Yield Splits",
+      "objective": "Connect concentrated liquidity ranges and tokenized yield legs to real net returns.",
+      "concepts": [
+        {
+          "id": "lp-fees-vs-il",
+          "name": "LP fees vs. impermanent loss",
+          "type": "concept",
+          "summary": "Compare fee revenue inside an active price range against inventory drift relative to holding.",
+          "prereqs": ["funding-rate-arb"],
+          "keywords": [
+            {
+              "term": "Impermanent loss",
+              "def": "Value gap between an LP position and holding the underlying tokens outside the pool."
+            },
+            {
+              "term": "Concentrated range",
+              "def": "Bounded price interval where liquidity earns higher fee density but exits if price leaves."
+            }
+          ]
+        },
+        {
+          "id": "pt-yt-decomposition",
+          "name": "Principal vs. yield tokens",
+          "type": "design",
+          "summary": "Separate fixed-maturity principal exposure from floating yield exposure without conflating APY with realized edge.",
+          "prereqs": ["lp-fees-vs-il"],
+          "keywords": [
+            {
+              "term": "Implied APY",
+              "def": "Market-priced annualized yield expectation embedded in token split pricing."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

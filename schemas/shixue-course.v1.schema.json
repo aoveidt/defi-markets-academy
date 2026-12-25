@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.academy/schemas/shixue-course.v1.schema.json",
+  "title": "shixue-course@1 Outline",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "title",
+    "subtitle",
+    "topic",
+    "createdAt",
+    "outlineBy",
+    "modules",
+    "plugins",
+    "build"
+  ],
+  "properties": {
+    "format": { "const": "shixue-course@1" },
+    "track_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Strict track namespace, e.g. defi-markets or applied-python-ai"
+    },
+    "id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "subtitle": { "type": "string" },
+    "topic": { "type": "string", "minLength": 1 },
+    "audience": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "outlineBy": { "enum": ["agent", "human", "hybrid"] },
+    "plugins": { "type": "array", "items": { "type": "string" } },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "message"],
+      "properties": {
+        "phase": { "enum": ["draft", "reviewed", "published"] },
+        "message": { "type": "string" }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "objective", "concepts"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "objective": { "type": "string", "minLength": 1 },
+          "concepts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "name", "type", "summary", "prereqs", "keywords"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+                "name": { "type": "string", "minLength": 1 },
+                "type": { "enum": ["concept", "procedure", "design"] },
+                "summary": { "type": "string", "minLength": 1 },
+                "prereqs": {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+                  "uniqueItems": true
+                },
+                "keywords": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["term", "def"],
+                    "properties": {
+                      "term": { "type": "string", "minLength": 1 },
+                      "def": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
