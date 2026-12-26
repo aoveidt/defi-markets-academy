@@ -14,7 +14,44 @@
     "beginner": {
       "mental_model": "Funding is a rent check between longs and shorts; collecting it only stays safe if the two legs don't drift apart while you wait.",
       "diagram_spec": "Two opposing arrows (Long Spot / Short Perp) above a periodic funding transfer bar with a basis-spread warning badge.",
+      "learn_cards": [
+        {
+          "id": "fra-beg-card-analogy",
+          "kind": "analogy",
+          "title": "Renting the Same House Twice",
+          "body": "Imagine buying a house with cash while simultaneously signing a contract to sell it at the same price later. You don't care if house prices go up or down—you only collect the regular rent check from people eager to bet on prices rising."
+        },
+        {
+          "id": "fra-beg-card-formula",
+          "kind": "formula",
+          "title": "Single-Interval Net Carry",
+          "body": "Your real profit in one funding interval is the funding payment you collect minus the trading fees you paid to open and close.",
+          "formula": "Net Carry = (Notional * Funding Rate) - Fees",
+          "example": "$10,000 * 0.0003 (0.03%) = $3.00 funding earned. Subtract $4.00 in fees -> -$1.00 net loss."
+        },
+        {
+          "id": "fra-beg-card-terms",
+          "kind": "terms",
+          "title": "Core Building Blocks",
+          "body": "Tap any term below to see how it fits into a funding-rate trade.",
+          "terms": [
+            {
+              "term": "Funding rate",
+              "def": "A small periodic payment exchanged between perpetual longs and shorts to keep the contract price near spot."
+            },
+            {
+              "term": "Perp",
+              "def": "A perpetual futures contract with no expiration date that tracks an asset's spot price."
+            },
+            {
+              "term": "Delta-neutral",
+              "def": "A paired position (such as long spot plus short perp) whose value barely changes when the asset price moves."
+            }
+          ]
+        }
+      ],
       "python_lab": {
+        "prompt": "Calculate the net carry in dollars after one funding interval when fees exceed the funding payout.",
         "starter_code": "notional = 10_000.0\nfunding_rate = 0.0003  # per interval\nfees = 4.0\nnet_carry = notional * funding_rate - fees\nprint(round(net_carry, 2))",
         "expected_output": "-1.0"
       },
@@ -30,7 +67,8 @@
           ],
           "answer": "Longs pay shorts",
           "keywords": ["Funding rate"],
-          "hint": "Think about which side is crowding the trade when perps trade above spot."
+          "hint": "Think about which side is crowding the trade when perps trade above spot.",
+          "explanation": "Positive funding means perpetual buyers (longs) outnumber sellers, so longs pay shorts to pull the perp price back toward spot."
         },
         {
           "id": "fra-beg-2",
@@ -38,12 +76,86 @@
           "prompt": "A delta-neutral funding trade has zero liquidation risk on every venue.",
           "answer": false,
           "keywords": ["Delta-neutral", "Basis risk"],
-          "hint": "Check whether margin rules and mark-price spikes treat both legs identically."
+          "hint": "Check whether margin rules and mark-price spikes treat both legs identically.",
+          "explanation": "Even if your net price exposure is zero, a sudden price jump can liquidate the short perp leg before you can move collateral from the spot leg."
+        },
+        {
+          "id": "fra-beg-3",
+          "kind": "mcq",
+          "prompt": "Which two legs form the classic positive-funding carry trade?",
+          "options": [
+            "Buy spot and short the perpetual",
+            "Short spot and short the perpetual",
+            "Buy spot and buy the perpetual"
+          ],
+          "answer": "Buy spot and short the perpetual",
+          "keywords": ["Delta-neutral", "Perp"],
+          "hint": "You want price movements to cancel out while sitting on the side that receives positive funding.",
+          "explanation": "Holding long spot and short perp cancels directional price moves while putting you on the short side that collects positive funding."
+        },
+        {
+          "id": "fra-beg-4",
+          "kind": "true_false",
+          "prompt": "If one funding interval pays $3 in carry and round-trip trading fees cost $4, a single-interval trade is profitable.",
+          "answer": false,
+          "keywords": ["Funding rate"],
+          "hint": "Compare the dollar payout against the fee cost.",
+          "explanation": "$3 earned minus $4 in fees leaves -$1 net carry, so you need more intervals or a higher funding rate to break even."
+        },
+        {
+          "id": "fra-beg-5",
+          "kind": "slider_estimate",
+          "prompt": "If you hold a $10,000 short perp position and the funding rate is 0.05% (0.0005) for one interval, how many dollars of gross funding do you collect?",
+          "answer": 5,
+          "keywords": ["Funding rate"],
+          "hint": "Multiply $10,000 by 0.0005.",
+          "explanation": "$10,000 * 0.0005 = $5.00 in gross funding before subtracting any trading or borrow fees."
         }
       ]
     },
     "intermediate": {
       "mental_model": "Gross funding APY is a headline number; net edge only survives after subtracting execution fees, borrow costs, and adverse basis moves.",
+      "learn_cards": [
+        {
+          "id": "fra-int-card-analogy",
+          "kind": "analogy",
+          "title": "The Airline Ticket Spread",
+          "body": "Advertised carry APY is like a cheap flight headline before baggage and seat fees. If you only hold the trade for one or two intervals, entry and exit costs can easily eat the entire spread."
+        },
+        {
+          "id": "fra-int-card-formula",
+          "kind": "formula",
+          "title": "Clearing the Fee Hurdle",
+          "body": "Positive carry only becomes real profit once funding income clears your round-trip execution fees.",
+          "formula": "Net Carry = (Notional * Funding Rate) - Fees > 0",
+          "example": "$10,000 * 0.0006 (6 bps) = $6.00 gross carry. Minus $4.00 fees leaves +$2.00 net profit."
+        },
+        {
+          "id": "fra-int-card-terms",
+          "kind": "terms",
+          "title": "Execution & Margin Terms",
+          "body": "Review the cost and risk terms that separate paper APY from realized PnL.",
+          "terms": [
+            {
+              "term": "Basis risk",
+              "def": "The risk that the perp price diverges from the spot price, creating temporary mark-to-market losses on one leg."
+            },
+            {
+              "term": "Slippage",
+              "def": "The difference between the expected quote price and the actual fill price when entering or exiting."
+            },
+            {
+              "term": "Maintenance margin",
+              "def": "The minimum collateral required to keep a leveraged perp position open before liquidation triggers."
+            }
+          ]
+        }
+      ],
+      "python_lab": {
+        "prompt": "Compute the net carry for a funding rate above the break-even fee hurdle.",
+        "starter_code": "notional = 10_000.0\nfunding_rate = 0.0006  # per interval\nfees = 4.0\nnet_carry = notional * funding_rate - fees\nprint(round(net_carry, 2))",
+        "expected_output": "2.0"
+      },
       "drills": [
         {
           "id": "fra-int-1",
@@ -60,12 +172,100 @@
             "Verify collateral buffer for basis spikes"
           ],
           "keywords": ["Funding rate", "Basis risk"],
-          "hint": "Start with whether the spread exists, then net costs, then tail risk."
+          "hint": "Start with whether the spread exists, then net costs, then tail risk.",
+          "explanation": "First confirm the funding spread is real and persistent, next verify it clears all fees, and finally size your collateral buffer for basis spikes."
+        },
+        {
+          "id": "fra-int-2",
+          "kind": "mcq",
+          "prompt": "Suppose you enter a long-spot / short-perp trade when the perp trades at a 10 bps discount to spot, and you close when it trades at a 10 bps premium. What happened to your basis PnL?",
+          "options": [
+            "You lost 20 bps on the basis move",
+            "You gained 20 bps on the basis move",
+            "Basis PnL is always zero"
+          ],
+          "answer": "You lost 20 bps on the basis move",
+          "keywords": ["Basis risk"],
+          "hint": "You shorted the perp while it was cheap relative to spot and bought it back while it was expensive.",
+          "explanation": "Shorting a perp at -10 bps and closing at +10 bps means the perp rose 20 bps against your short leg relative to spot."
+        },
+        {
+          "id": "fra-int-3",
+          "kind": "true_false",
+          "prompt": "Borrowing stablecoins or spot inventory at a high variable rate can turn a positive funding trade negative even if the funding rate stays positive.",
+          "answer": true,
+          "keywords": ["Funding rate", "Delta-neutral"],
+          "hint": "Think about all recurring costs on both legs, not just the perp leg.",
+          "explanation": "If your spot margin borrow rate exceeds the funding rate you collect on the perp, your net carry is negative."
+        },
+        {
+          "id": "fra-int-4",
+          "kind": "mcq",
+          "prompt": "Why do traders prefer limit orders over market orders when legging into a small funding spread?",
+          "options": [
+            "To reduce taker fees and book slippage",
+            "To eliminate maintenance margin requirements",
+            "To guarantee positive funding for 30 days"
+          ],
+          "answer": "To reduce taker fees and book slippage",
+          "keywords": ["Slippage"],
+          "hint": "Think about how maker vs taker fees and order-book depth affect break-even.",
+          "explanation": "Lower maker fees and zero market-impact slippage shrink the break-even threshold so smaller funding spreads remain profitable."
+        },
+        {
+          "id": "fra-int-5",
+          "kind": "slider_estimate",
+          "prompt": "With $10,000 notional, 0.06% funding per interval, and $4.00 total fees, what is the net carry in dollars after 1 interval?",
+          "answer": 2,
+          "keywords": ["Funding rate"],
+          "hint": "Compute $10,000 * 0.0006 and subtract $4.00.",
+          "explanation": "$10,000 * 0.0006 = $6.00 gross funding; subtracting $4.00 in fees gives $2.00 net carry."
         }
       ]
     },
     "advanced": {
       "mental_model": "Cross-venue carry trades behave like short-volatility spreads where funding spikes can reverse during deleveraging cascades.",
+      "learn_cards": [
+        {
+          "id": "fra-adv-card-analogy",
+          "kind": "analogy",
+          "title": "Picking Up Pennies Near a Crowded Exit",
+          "body": "High positive funding looks steady until a sharp sell-off forces leveraged longs out all at once. In minutes, funding flips negative and everyone rushes to unwind the same delta-neutral trade through thin order books."
+        },
+        {
+          "id": "fra-adv-card-formula",
+          "kind": "formula",
+          "title": "Multi-Interval Carry With Slippage",
+          "body": "Over multiple intervals, cumulative funding must cover both explicit fees and execution slippage on entry and exit.",
+          "formula": "Net Carry = (Notional * Funding Rate * Intervals) - Fees - Slippage",
+          "example": "$10,000 * 0.0005 * 3 = $15.00 gross. Minus $6.00 fees and $2.00 slippage = $7.00 net carry."
+        },
+        {
+          "id": "fra-adv-card-terms",
+          "kind": "terms",
+          "title": "Cascade & Unwind Mechanics",
+          "body": "Key risks that govern position sizing and collateral allocation under stress.",
+          "terms": [
+            {
+              "term": "Basis risk",
+              "def": "Mark-price divergence between venues or between perp and spot that consumes margin before convergence."
+            },
+            {
+              "term": "Maintenance margin",
+              "def": "The threshold where an exchange auto-liquidates your perp leg if unrealized losses erode collateral."
+            },
+            {
+              "term": "Slippage",
+              "def": "Extra exit cost when unwinding size into a thin or fast-moving order book."
+            }
+          ]
+        }
+      ],
+      "python_lab": {
+        "prompt": "Calculate multi-interval net carry after subtracting both trading fees and basis slippage.",
+        "starter_code": "notional = 10_000.0\nfunding_rate = 0.0005  # per interval\nintervals = 3\nfees = 6.0\nslippage = 2.0\nnet_carry = notional * funding_rate * intervals - fees - slippage\nprint(round(net_carry, 2))",
+        "expected_output": "7.0"
+      },
       "drills": [
         {
           "id": "fra-adv-1",
@@ -73,7 +273,58 @@
           "prompt": "Estimate the minimum 8-hour funding rate (in bps) needed just to clear 2 bps round-trip fees in one interval.",
           "answer": 2,
           "keywords": ["Funding rate"],
-          "hint": "One basis point is 0.01% (0.0001)."
+          "hint": "One basis point is 0.01% (0.0001).",
+          "explanation": "In a single interval, you must earn at least 2 bps of funding to offset 2 bps of round-trip fees."
+        },
+        {
+          "id": "fra-adv-2",
+          "kind": "mcq",
+          "prompt": "During a sudden market crash, why can a delta-neutral long-spot / short-perp book still suffer an immediate realized loss when unwinding?",
+          "options": [
+            "Perp funding flips negative while exit slippage widens on both legs",
+            "Spot tokens automatically expire at zero",
+            "Exchanges refund taker fees during high volatility"
+          ],
+          "answer": "Perp funding flips negative while exit slippage widens on both legs",
+          "keywords": ["Basis risk", "Slippage"],
+          "hint": "Think about what happens to order-book depth and funding direction during forced liquidations.",
+          "explanation": "Deleveraging cascades flip funding negative and drain liquidity, so exiting both legs simultaneously incurs heavy slippage."
+        },
+        {
+          "id": "fra-adv-3",
+          "kind": "true_false",
+          "prompt": "Splitting collateral evenly across venues without monitoring mark-price spikes can leave one leg above maintenance margin while the other gets liquidated.",
+          "answer": true,
+          "keywords": ["Maintenance margin", "Basis risk"],
+          "hint": "Cross-venue margin is not shared automatically between separate exchanges.",
+          "explanation": "Separate venues cannot net collateral automatically, so a sharp spike on one venue can breach maintenance margin there even if your combined account is solvent."
+        },
+        {
+          "id": "fra-adv-4",
+          "kind": "ordering",
+          "prompt": "Order the risk-management actions during a sudden funding reversal (1 = first).",
+          "options": [
+            "Check maintenance margin buffer on the leveraged leg",
+            "Measure current exit slippage against expected negative carry",
+            "Unwind both legs synchronously to avoid naked directional exposure"
+          ],
+          "answer": [
+            "Check maintenance margin buffer on the leveraged leg",
+            "Measure current exit slippage against expected negative carry",
+            "Unwind both legs synchronously to avoid naked directional exposure"
+          ],
+          "keywords": ["Maintenance margin", "Slippage"],
+          "hint": "Prevent forced liquidation first, evaluate exit cost second, then execute a hedged unwind.",
+          "explanation": "Securing margin prevents forced liquidation, comparing slippage vs negative carry avoids panic overpaying, and synchronous unwinding preserves neutrality."
+        },
+        {
+          "id": "fra-adv-5",
+          "kind": "slider_estimate",
+          "prompt": "With $10,000 notional earning 5 bps per interval for 3 intervals, minus $6 fees and $2 slippage, what is the net carry in dollars?",
+          "answer": 7,
+          "keywords": ["Funding rate", "Slippage"],
+          "hint": "Compute $10,000 * 0.0005 * 3, then subtract $6 and $2.",
+          "explanation": "$15.00 gross funding across 3 intervals minus $6.00 fees and $2.00 slippage equals $7.00 net carry."
         }
       ]
     }
