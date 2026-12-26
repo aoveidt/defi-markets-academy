@@ -54,11 +54,42 @@
       "properties": {
         "mental_model": { "type": "string", "minLength": 1 },
         "diagram_spec": { "type": "string" },
+        "learn_cards": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind", "title", "body"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "kind": { "enum": ["analogy", "formula", "terms"] },
+              "title": { "type": "string", "minLength": 1 },
+              "body": { "type": "string", "minLength": 1 },
+              "formula": { "type": "string" },
+              "example": { "type": "string" },
+              "terms": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["term", "def"],
+                  "properties": {
+                    "term": { "type": "string", "minLength": 1 },
+                    "def": { "type": "string", "minLength": 1 }
+                  }
+                }
+              }
+            }
+          }
+        },
         "python_lab": {
           "type": "object",
           "additionalProperties": false,
           "required": ["starter_code", "expected_output"],
           "properties": {
+            "prompt": { "type": "string", "minLength": 1 },
             "starter_code": { "type": "string", "minLength": 1 },
             "expected_output": { "type": "string" }
           }
@@ -93,7 +124,8 @@
                 "minItems": 1,
                 "items": { "type": "string", "minLength": 1 }
               },
-              "hint": { "type": "string", "minLength": 1 }
+              "hint": { "type": "string", "minLength": 1 },
+              "explanation": { "type": "string", "minLength": 1 }
             }
           }
         }

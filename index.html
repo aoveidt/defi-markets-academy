@@ -65,10 +65,30 @@
         </div>
       </section>
 
+      <section id="learn-deck-card" class="card learn-card" hidden>
+        <div class="learn-header">
+          <span id="learn-step-badge" class="kind-badge">Learn · Card 1 of 3</span>
+          <span id="learn-kind-pill" class="mode-badge">Analogy</span>
+        </div>
+        <h2 id="learn-card-title" class="learn-title"></h2>
+        <p id="learn-card-body" class="learn-body"></p>
+        <div id="learn-formula-box" class="formula-box" hidden>
+          <code id="learn-formula-text" class="formula-code"></code>
+          <p id="learn-example-text" class="formula-example"></p>
+        </div>
+        <div id="learn-terms-list" class="terms-list" hidden></div>
+        <div class="learn-actions">
+          <button type="button" id="learn-prev-btn" class="secondary-btn">Back</button>
+          <button type="button" id="learn-next-btn" class="secondary-btn">Next Card</button>
+          <button type="button" id="start-drills-btn" class="primary-btn">Got it — start drills</button>
+        </div>
+      </section>
+
       <section id="drill-card" class="card drill-card" hidden>
         <div class="drill-card-top">
           <span id="drill-kind-badge" class="kind-badge">Multiple Choice</span>
           <span id="drill-mode-badge" class="mode-badge" hidden>Targeted Retake</span>
+          <button type="button" id="review-lesson-btn" class="ghost-btn review-lesson-btn">Review Lesson</button>
         </div>
         <div id="drill-keywords" class="keyword-row"></div>
         <h2 id="drill-prompt" class="drill-prompt"></h2>
@@ -116,7 +136,7 @@
           <h2 class="lab-title">Python Carry Lab</h2>
           <span id="pyodide-status" class="runtime-pill">Pyodide · Loads on tap</span>
         </div>
-        <p class="lab-intro">Edit the Python snippet below and tap <strong>Run Python</strong> to verify net funding carry right in your browser.</p>
+        <p id="lab-intro-text" class="lab-intro">Edit the Python snippet below and tap <strong>Run Python</strong> to verify net funding carry right in your browser.</p>
         <label for="python-code-input" class="sr-only">Editable Python Lab Code</label>
         <textarea id="python-code-input" class="code-editor" rows="6" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
         <div class="lab-actions">

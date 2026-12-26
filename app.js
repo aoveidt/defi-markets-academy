@@ -24,6 +24,12 @@
     slider_estimate: "Slider Estimate"
   };
 
+  const LEARN_KIND_LABELS = {
+    analogy: "Analogy",
+    formula: "Formula",
+    terms: "Key Terms"
+  };
+
   const PYODIDE_PRIMARY_SCRIPT = "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.min.js";
   const PYODIDE_PRIMARY_INDEX = "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/";
   const PYODIDE_FALLBACK_SCRIPT = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js";
@@ -33,6 +39,8 @@
   let lessonData = null;
   let progressState = null;
   let toastTimer = null;
+  let isReviewingLesson = false;
+  let reviewLearnIndex = 0;
 
   // Transient UI state for the currently displayed active-recall card
   let cardSession = {
@@ -90,9 +98,23 @@
     dom.diagramBox = document.getElementById("diagram-box");
     dom.diagramSpecText = document.getElementById("diagram-spec-text");
 
+    dom.learnDeckCard = document.getElementById("learn-deck-card");
+    dom.learnStepBadge = document.getElementById("learn-step-badge");
+    dom.learnKindPill = document.getElementById("learn-kind-pill");
+    dom.learnCardTitle = document.getElementById("learn-card-title");
+    dom.learnCardBody = document.getElementById("learn-card-body");
+    dom.learnFormulaBox = document.getElementById("learn-formula-box");
+    dom.learnFormulaText = document.getElementById("learn-formula-text");
+    dom.learnExampleText = document.getElementById("learn-example-text");
+    dom.learnTermsList = document.getElementById("learn-terms-list");
+    dom.learnPrevBtn = document.getElementById("learn-prev-btn");
+    dom.learnNextBtn = document.getElementById("learn-next-btn");
+    dom.startDrillsBtn = document.getElementById("start-drills-btn");
+
     dom.drillCard = document.getElementById("drill-card");
     dom.drillKindBadge = document.getElementById("drill-kind-badge");
     dom.drillModeBadge = document.getElementById("drill-mode-badge");
+    dom.reviewLessonBtn = document.getElementById("review-lesson-btn");
     dom.drillKeywords = document.getElementById("drill-keywords");
     dom.drillPrompt = document.getElementById("drill-prompt");
     dom.drillInputArea = document.getElementById("drill-input-area");
@@ -118,6 +140,7 @@
 
     dom.pythonLabCard = document.getElementById("python-lab-card");
     dom.pyodideStatus = document.getElementById("pyodide-status");
+    dom.labIntroText = document.getElementById("lab-intro-text");
     dom.pythonCodeInput = document.getElementById("python-code-input");
     dom.runPythonBtn = document.getElementById("run-python-btn");
     dom.resetPythonBtn = document.getElementById("reset-python-btn");
@@ -197,7 +220,14 @@
     return tier.drills.map((d) => d.id);
   }
 
+  function getTierLearnCards(tierKey) {
+    const tier = lessonData && lessonData.tiers ? lessonData.tiers[tierKey] : null;
+    if (!tier || !Array.isArray(tier.learn_cards)) return [];
+    return tier.learn_cards;
+  }
+
   function createFreshTierState(tierKey) {
+    const hasLearn = getTierLearnCards(tierKey).length > 0;
     return {
       firstTryResults: {},
       firstTryAccuracy: null,
@@ -207,7 +237,9 @@
       mode: "full",
       queueIds: getTierDrillIds(tierKey),
       currentIndex: 0,
-      view: "drill",
+      learnCompleted: false,
+      learnIndex: 0,
+      view: hasLearn ? "learn" : "drill",
       pythonDraft: null
     };
   }
@@ -306,7 +338,30 @@
         target.queueIds = validIds.slice();
       }
 
-      target.view = savedTier.view === "summary" ? "summary" : "drill";
+      const learnCards = getTierLearnCards(tierKey);
+      const hasAnsweredAny = Object.keys(target.firstTryResults).length > 0;
+      target.learnCompleted = Boolean(
+        savedTier.learnCompleted === true ||
+          hasAnsweredAny ||
+          savedTier.view === "summary" ||
+          target.passed
+      );
+
+      if (typeof savedTier.learnIndex === "number" && Number.isInteger(savedTier.learnIndex)) {
+        target.learnIndex = Math.max(0, Math.min(savedTier.learnIndex, Math.max(0, learnCards.length - 1)));
+      }
+
+      if (savedTier.view === "summary") {
+        target.view = "summary";
+      } else if (savedTier.view === "learn" && learnCards.length > 0) {
+        target.view = "learn";
+      } else if (savedTier.view === "drill" && target.learnCompleted) {
+        target.view = "drill";
+      } else if (learnCards.length > 0 && !target.learnCompleted) {
+        target.view = "learn";
+      } else {
+        target.view = "drill";
+      }
 
       if (typeof savedTier.currentIndex === "number" && Number.isInteger(savedTier.currentIndex)) {
         target.currentIndex = Math.max(0, Math.min(savedTier.currentIndex, Math.max(0, target.queueIds.length - 1)));
@@ -499,9 +554,25 @@
     const tierKey = progressState.activeTier;
     const tierState = progressState.tiers[tierKey];
     const total = tierState.queueIds.length;
+    const learnCards = getTierLearnCards(tierKey);
 
     let pct = 0;
-    if (tierState.view === "summary") {
+    if (isReviewingLesson && learnCards.length > 0) {
+      const completedCount = cardSession.isSubmitted
+        ? Math.min(total, tierState.currentIndex + 1)
+        : Math.min(total, tierState.currentIndex);
+      pct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+      if (dom.cardCounter) {
+        const displayLearn = Math.min(learnCards.length, reviewLearnIndex + 1);
+        dom.cardCounter.textContent = `Review · Learn ${displayLearn} of ${learnCards.length}`;
+      }
+    } else if (tierState.view === "learn" && learnCards.length > 0) {
+      pct = 0;
+      if (dom.cardCounter) {
+        const displayLearn = Math.min(learnCards.length, tierState.learnIndex + 1);
+        dom.cardCounter.textContent = `Learn ${displayLearn} of ${learnCards.length}`;
+      }
+    } else if (tierState.view === "summary") {
       pct = 100;
       if (dom.cardCounter) {
         dom.cardCounter.textContent =
@@ -564,6 +635,189 @@
         dom.diagramBox.hidden = true;
       }
     }
+  }
+
+  function renderLearnDeckCard() {
+    if (!lessonData || !progressState) return;
+    const tierKey = progressState.activeTier;
+    const tierState = progressState.tiers[tierKey];
+    const cards = getTierLearnCards(tierKey);
+
+    if (cards.length === 0 || !dom.learnDeckCard) {
+      isReviewingLesson = false;
+      tierState.learnCompleted = true;
+      tierState.view = "drill";
+      renderActiveDrillCard();
+      return;
+    }
+
+    const rawIndex = isReviewingLesson ? reviewLearnIndex : tierState.learnIndex;
+    const idx = Math.max(0, Math.min(rawIndex, cards.length - 1));
+    if (isReviewingLesson) {
+      reviewLearnIndex = idx;
+    } else {
+      tierState.learnIndex = idx;
+    }
+
+    const card = cards[idx];
+
+    if (dom.drillCard) dom.drillCard.hidden = true;
+    if (dom.tierSummaryCard) dom.tierSummaryCard.hidden = true;
+    dom.learnDeckCard.hidden = false;
+
+    if (dom.learnStepBadge) {
+      dom.learnStepBadge.textContent = `Learn · Card ${idx + 1} of ${cards.length}`;
+    }
+    if (dom.learnKindPill) {
+      dom.learnKindPill.textContent = LEARN_KIND_LABELS[card.kind] || String(card.kind || "Learn");
+    }
+    if (dom.learnCardTitle) {
+      dom.learnCardTitle.textContent = card.title || "";
+    }
+    if (dom.learnCardBody) {
+      dom.learnCardBody.textContent = card.body || "";
+    }
+
+    if (dom.learnFormulaBox) {
+      const hasFormula = typeof card.formula === "string" && card.formula.trim().length > 0;
+      const hasExample = typeof card.example === "string" && card.example.trim().length > 0;
+      dom.learnFormulaBox.hidden = !(hasFormula || hasExample);
+      if (dom.learnFormulaText) {
+        dom.learnFormulaText.textContent = hasFormula ? card.formula : "";
+        dom.learnFormulaText.hidden = !hasFormula;
+      }
+      if (dom.learnExampleText) {
+        dom.learnExampleText.textContent = hasExample ? card.example : "";
+        dom.learnExampleText.hidden = !hasExample;
+      }
+    }
+
+    if (dom.learnTermsList) {
+      clearChildren(dom.learnTermsList);
+      const terms = Array.isArray(card.terms) ? card.terms : [];
+      if (terms.length === 0) {
+        dom.learnTermsList.hidden = true;
+      } else {
+        dom.learnTermsList.hidden = false;
+        terms.forEach((entry) => {
+          const itemWrap = document.createElement("div");
+          itemWrap.className = "term-peek-item";
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "term-peek-btn";
+          btn.setAttribute("aria-expanded", "false");
+
+          const termLabel = document.createElement("span");
+          termLabel.className = "term-peek-label";
+          termLabel.textContent = String(entry && entry.term ? entry.term : "");
+
+          const peekHint = document.createElement("span");
+          peekHint.className = "term-peek-hint";
+          peekHint.textContent = "Tap to peek";
+
+          btn.appendChild(termLabel);
+          btn.appendChild(peekHint);
+
+          const defEl = document.createElement("p");
+          defEl.className = "term-peek-def";
+          defEl.hidden = true;
+          defEl.textContent = String(entry && entry.def ? entry.def : "");
+
+          btn.addEventListener("click", () => {
+            const willOpen = defEl.hidden;
+            defEl.hidden = !willOpen;
+            btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+            peekHint.textContent = willOpen ? "Hide" : "Tap to peek";
+          });
+
+          itemWrap.appendChild(btn);
+          itemWrap.appendChild(defEl);
+          dom.learnTermsList.appendChild(itemWrap);
+        });
+      }
+    }
+
+    if (dom.learnPrevBtn) {
+      const isFirst = idx === 0;
+      dom.learnPrevBtn.disabled = isFirst;
+      dom.learnPrevBtn.hidden = isFirst;
+    }
+
+    if (dom.learnNextBtn) {
+      const isLast = idx >= cards.length - 1;
+      dom.learnNextBtn.disabled = isLast;
+      dom.learnNextBtn.hidden = isLast;
+    }
+
+    if (dom.startDrillsBtn) {
+      dom.startDrillsBtn.hidden = false;
+      dom.startDrillsBtn.textContent = isReviewingLesson ? "Back to Drills" : "Got it — start drills";
+    }
+
+    updateProgressHeader();
+  }
+
+  function handleLearnPrev() {
+    if (!lessonData || !progressState) return;
+    if (isReviewingLesson) {
+      if (reviewLearnIndex > 0) {
+        reviewLearnIndex -= 1;
+        renderLearnDeckCard();
+      }
+      return;
+    }
+    const tierState = progressState.tiers[progressState.activeTier];
+    if (tierState.learnIndex > 0) {
+      tierState.learnIndex -= 1;
+      saveProgressState();
+      renderLearnDeckCard();
+    }
+  }
+
+  function handleLearnNext() {
+    if (!lessonData || !progressState) return;
+    const cards = getTierLearnCards(progressState.activeTier);
+    if (isReviewingLesson) {
+      if (reviewLearnIndex < cards.length - 1) {
+        reviewLearnIndex += 1;
+        renderLearnDeckCard();
+      }
+      return;
+    }
+    const tierState = progressState.tiers[progressState.activeTier];
+    if (tierState.learnIndex < cards.length - 1) {
+      tierState.learnIndex += 1;
+      saveProgressState();
+      renderLearnDeckCard();
+    }
+  }
+
+  function handleStartDrillsFromLearn() {
+    if (!lessonData || !progressState) return;
+    if (isReviewingLesson) {
+      isReviewingLesson = false;
+      if (dom.learnDeckCard) dom.learnDeckCard.hidden = true;
+      if (dom.tierSummaryCard) dom.tierSummaryCard.hidden = true;
+      if (dom.drillCard) dom.drillCard.hidden = false;
+      updateProgressHeader();
+      return;
+    }
+    const tierState = progressState.tiers[progressState.activeTier];
+    tierState.learnCompleted = true;
+    tierState.view = "drill";
+    saveProgressState();
+    renderHeaderAndTabs();
+    renderActiveDrillCard();
+  }
+
+  function handleReviewLesson() {
+    if (!lessonData || !progressState) return;
+    const cards = getTierLearnCards(progressState.activeTier);
+    if (cards.length === 0) return;
+    isReviewingLesson = true;
+    reviewLearnIndex = 0;
+    renderLearnDeckCard();
   }
 
   function resetCardFeedbackAndHint(drill) {
@@ -958,6 +1212,7 @@
       return;
     }
 
+    if (dom.learnDeckCard) dom.learnDeckCard.hidden = true;
     if (dom.tierSummaryCard) dom.tierSummaryCard.hidden = true;
     if (dom.drillCard) dom.drillCard.hidden = false;
 
@@ -987,6 +1242,9 @@
     if (dom.drillModeBadge) {
       dom.drillModeBadge.hidden = tierState.mode !== "retake";
       dom.drillModeBadge.textContent = "Targeted Retake";
+    }
+    if (dom.reviewLessonBtn) {
+      dom.reviewLessonBtn.hidden = getTierLearnCards(tierKey).length === 0;
     }
 
     if (dom.drillKeywords) {
@@ -1137,14 +1395,23 @@
 
     saveProgressState();
 
+    const explanationText =
+      typeof drill.explanation === "string" && drill.explanation.trim().length > 0
+        ? drill.explanation.trim()
+        : "";
+
     if (isCorrect) {
-      const detail =
+      const modeNote =
         tierState.mode === "retake"
           ? "Logged in Retake Practice (first-try accuracy stays separate)."
           : "First-try hit recorded for this tier.";
+      const detail = explanationText ? `${explanationText} (${modeNote})` : modeNote;
       showCardFeedback("pass", "Correct!", detail);
     } else {
-      showCardFeedback("fail", "Not quite", correctExplanation);
+      const detail = explanationText
+        ? `${correctExplanation}. ${explanationText}`
+        : correctExplanation;
+      showCardFeedback("fail", "Not quite", detail);
     }
 
     if (dom.submitDrillBtn) {
@@ -1197,6 +1464,7 @@
     const nextTierKey = getNextTierKey(tierKey);
     const nextTierLabel = nextTierKey ? TIER_LABELS[nextTierKey] : null;
 
+    if (dom.learnDeckCard) dom.learnDeckCard.hidden = true;
     if (dom.drillCard) dom.drillCard.hidden = true;
     if (dom.tierSummaryCard) dom.tierSummaryCard.hidden = false;
 
@@ -1362,6 +1630,8 @@
     if (!nextTierKey || !isTierUnlocked(nextTierKey)) return;
 
     hideToast();
+    isReviewingLesson = false;
+    reviewLearnIndex = 0;
     progressState.activeTier = nextTierKey;
     saveProgressState();
     renderActiveTier();
@@ -1380,19 +1650,37 @@
 
     hideToast();
     if (progressState.activeTier === tierKey) return;
+    isReviewingLesson = false;
+    reviewLearnIndex = 0;
     progressState.activeTier = tierKey;
     saveProgressState();
     renderActiveTier();
   }
 
+  function clearPythonLabOutputAndFeedback() {
+    if (dom.pythonOutputBox) dom.pythonOutputBox.hidden = true;
+    if (dom.pythonStdout) dom.pythonStdout.textContent = "";
+    if (dom.pythonFeedbackBox) {
+      dom.pythonFeedbackBox.hidden = true;
+      setClassFlag(dom.pythonFeedbackBox, "is-pass", false);
+      setClassFlag(dom.pythonFeedbackBox, "is-fail", false);
+      setClassFlag(dom.pythonFeedbackBox, "is-info", false);
+    }
+    if (dom.pythonFeedbackTitle) dom.pythonFeedbackTitle.textContent = "";
+    if (dom.pythonFeedbackDetail) dom.pythonFeedbackDetail.textContent = "";
+  }
+
   function handleResetAllProgress() {
     if (!lessonData) return;
+    isReviewingLesson = false;
+    reviewLearnIndex = 0;
     safeStorageRemove();
     progressState = createDefaultProgressState();
     lastRenderedLabTier = null;
+    clearPythonLabOutputAndFeedback();
     saveProgressState();
     renderActiveTier();
-    showToast("Progress reset. Starting fresh at Beginner Card 1.");
+    showToast("Progress reset. Starting fresh at Beginner Learn Card 1.");
   }
 
   // ---- Lazy In-Browser Python Lab (Pyodide) ----
@@ -1420,6 +1708,14 @@
 
     dom.pythonLabCard.hidden = false;
 
+    if (dom.labIntroText) {
+      const promptText =
+        typeof lab.prompt === "string" && lab.prompt.trim().length > 0
+          ? lab.prompt.trim()
+          : "Edit the Python snippet below and tap Run Python to verify net funding carry right in your browser.";
+      dom.labIntroText.textContent = promptText;
+    }
+
     if (dom.expectedOutputLabel) {
       dom.expectedOutputLabel.textContent = `Expected: ${String(lab.expected_output ?? "")}`;
     }
@@ -1431,13 +1727,7 @@
             ? tierState.pythonDraft
             : String(lab.starter_code || "");
       }
-      if (dom.pythonOutputBox) dom.pythonOutputBox.hidden = true;
-      if (dom.pythonStdout) dom.pythonStdout.textContent = "";
-      if (dom.pythonFeedbackBox) {
-        dom.pythonFeedbackBox.hidden = true;
-        setClassFlag(dom.pythonFeedbackBox, "is-pass", false);
-        setClassFlag(dom.pythonFeedbackBox, "is-fail", false);
-      }
+      clearPythonLabOutputAndFeedback();
       if (pyodideInstance) {
         setPyodidePill("ready", "Pyodide · Ready");
       } else {
@@ -1650,13 +1940,7 @@
     if (dom.pythonCodeInput) {
       dom.pythonCodeInput.value = String(lab.starter_code || "");
     }
-    if (dom.pythonOutputBox) dom.pythonOutputBox.hidden = true;
-    if (dom.pythonStdout) dom.pythonStdout.textContent = "";
-    if (dom.pythonFeedbackBox) {
-      dom.pythonFeedbackBox.hidden = true;
-      setClassFlag(dom.pythonFeedbackBox, "is-pass", false);
-      setClassFlag(dom.pythonFeedbackBox, "is-fail", false);
-    }
+    clearPythonLabOutputAndFeedback();
   }
 
   function handlePythonInputDraft() {
@@ -1675,13 +1959,23 @@
       saveProgressState();
     }
 
+    isReviewingLesson = false;
+    reviewLearnIndex = 0;
+
     renderHeaderAndTabs();
     renderMentalModel();
 
-    const tierState = progressState.tiers[progressState.activeTier];
+    const tierKey = progressState.activeTier;
+    const tierState = progressState.tiers[tierKey];
+    const learnCards = getTierLearnCards(tierKey);
+
     if (tierState.view === "summary") {
       renderSummaryCard();
+    } else if (learnCards.length > 0 && (!tierState.learnCompleted || tierState.view === "learn")) {
+      tierState.view = "learn";
+      renderLearnDeckCard();
     } else {
+      tierState.view = "drill";
       renderActiveDrillCard();
     }
 
@@ -1732,6 +2026,18 @@
 
     if (dom.resetProgressBtn) {
       dom.resetProgressBtn.addEventListener("click", handleResetAllProgress);
+    }
+    if (dom.learnPrevBtn) {
+      dom.learnPrevBtn.addEventListener("click", handleLearnPrev);
+    }
+    if (dom.learnNextBtn) {
+      dom.learnNextBtn.addEventListener("click", handleLearnNext);
+    }
+    if (dom.startDrillsBtn) {
+      dom.startDrillsBtn.addEventListener("click", handleStartDrillsFromLearn);
+    }
+    if (dom.reviewLessonBtn) {
+      dom.reviewLessonBtn.addEventListener("click", handleReviewLesson);
     }
     if (dom.hintBtn) {
       dom.hintBtn.addEventListener("click", handleHintToggle);
